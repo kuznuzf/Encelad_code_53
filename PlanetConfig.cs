@@ -44,13 +44,13 @@ public class PlanetConfig : ScriptableObject
 
     [Header("Rocks")]
     public bool rocksUseCache = true;
-    public int   rockCount      = 47300;
+    public int   rockCount      = 120;
     public int   rockSeed       = 42;
-    public float rockMinRadius  = 150f;     // м
-    public float rockMaxRadius  = 700f;    // м
-    public float rockMinHeight  = 30f;     // м
-    public float rockMaxHeight  = 150f;    // м
-    public float rockMaxSlope   = 0.05f;
+    public float rockMinRadius  = 150f;   // было 50 — теперь 150
+    public float rockMaxRadius  = 600f;   // было 250 — теперь 600
+    public float rockMinHeight  = 80f;    // было 30 — теперь 80
+    public float rockMaxHeight  = 400f;   // было 150 — теперь 400
+    public float rockMaxSlope   = 0.1f;
 
     [Header("Sun Disc")]
     public bool  sunDiscEnabled       = true;
