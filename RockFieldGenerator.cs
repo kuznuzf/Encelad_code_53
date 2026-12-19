@@ -31,7 +31,7 @@ public static class RockFieldGenerator
         {
             // Нормированные координаты в [-1, 1]
             float px = (x - cx) / half;
-            float py = (y - cy) / half;
+            float py = (cy - y) / half;
             float pz = (z - cz) / half;
 
             // 1) ограничение по высоте (верх скалы)
