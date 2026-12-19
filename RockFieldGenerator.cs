@@ -55,6 +55,15 @@ public static class RockFieldGenerator
             // 4) шум
             float nval = noise[(z * n + y) * n + x];
             f += nval * noiseAmp;
+            // Гарантируем отрицательное поле у нижней границы и на верхней/боковых
+            float edgeFade = 1f;
+            if (y == 0) edgeFade = -1f;
+            else if (y == 1) edgeFade = 0.2f;   // плавный переход
+            else if (y >= n - 1) edgeFade = -1f;
+            // по X/Z — если на границе поля, тоже отрицательное
+            if (x == 0 || x == n - 1 || z == 0 || z == n - 1) edgeFade = Mathf.Min(edgeFade, -0.5f);
+            
+            f = Mathf.Min(f, edgeFade * 0.5f);
 
             field[(z * n + y) * n + x] = f;
         }
