@@ -78,7 +78,6 @@ public static class SurfaceNets
         if (verts.Count == 0) return null;
 
         // --- 2. Квады на пересечениях рёбер сетки ---
-                // --- 2. Квады на пересечениях рёбер сетки ---
         var tris = new List<int>();
         int Get(int x, int y, int z)
         {
@@ -94,9 +93,10 @@ public static class SurfaceNets
         {
             if (a < 0 || b < 0 || c < 0 || d < 0) return;
             Vector3 n = Vector3.Cross(verts[b] - verts[a], verts[c] - verts[a]);
-            if (Vector3.Dot(n, grad) < 0f)
+            bool flip = Vector3.Dot(n, grad) > 0f;
+        
+            if (flip)
             {
-                // инвертируем обход, чтобы нормаль смотрела наружу (по градиенту)
                 tris.Add(a); tris.Add(c); tris.Add(b);
                 tris.Add(a); tris.Add(d); tris.Add(c);
             }
@@ -106,7 +106,6 @@ public static class SurfaceNets
                 tris.Add(a); tris.Add(c); tris.Add(d);
             }
         }
-
         for (int z = 1; z < n - 1; z++)
         for (int y = 1; y < n - 1; y++)
         for (int x = 1; x < n - 1; x++)
