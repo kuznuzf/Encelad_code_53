@@ -113,26 +113,22 @@ public class RockManager : MonoBehaviour
 
     void SpawnRock(Chunk chunk, RockData r, PlanetData data)
     {
-        // Полигон в нормированных координатах [-1, 1] для VoxelRockGenerator
         var localRng = new System.Random(r.seed);
         var polyMeters = RockMesh.RandomPolygon(r.sides, r.radius, localRng);
         var polyN = new Vector3[polyMeters.Length];
         for (int i = 0; i < polyMeters.Length; i++)
             polyN[i] = polyMeters[i] / Mathf.Max(1e-4f, r.radius);
 
-        // Высота в вокселях: n=12 (детальный) / 8 / 4
-        int nMain = Mathf.Clamp(Mathf.RoundToInt(r.height / Mathf.Max(1f, r.radius) * 8f), 4, 16);
-        int nDet  = Mathf.Clamp(nMain * 2, 8, 24);
+        int n = Mathf.Clamp(Mathf.RoundToInt(r.radius / 8f), 8, 24);
+        // высота в нормированных единицах: height / radius
+        float heightNorm = Mathf.Clamp(r.height / Mathf.Max(1f, r.radius), 0.2f, 2f);
 
-        var mask = RockVoxelGenerator.Generate(polyN, nDet, r.height * nDet / (2f * r.radius),
-                                            r.seed, 0.18f, 0.35f);
-        float voxelSize = 2f * r.radius / nDet;   // диаметр / n
-        var mesh = VoxelRockMesh.Build(mask, nDet, voxelSize);
+        var field = RockFieldGenerator.Generate(polyN, n, heightNorm, r.seed, 0.35f, 0.25f);
+        float voxelSize = 2f * r.radius / n;
+        var mesh = SurfaceNets.Build(field, n, voxelSize);
+
         if (mesh == null)
-        {
-            // fallback: простой меш, если маска пустая
             mesh = RockMesh.Build(polyMeters, r.height, r.sideTaper);
-        }
 
         var go = new GameObject($"Rock_{r.seed}");
         go.transform.SetParent(_root, false);
@@ -256,6 +252,12 @@ public class RockInstance
         }
     }
 }
+
+
+
+
+
+
 
 
 
