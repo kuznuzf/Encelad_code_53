@@ -78,6 +78,7 @@ public static class SurfaceNets
         if (verts.Count == 0) return null;
 
         // --- 2. Квады на пересечениях рёбер сетки ---
+                // --- 2. Квады на пересечениях рёбер сетки ---
         var tris = new List<int>();
         int Get(int x, int y, int z)
         {
@@ -86,18 +87,23 @@ public static class SurfaceNets
             return cellIndex.TryGetValue(V(x, y, z), out int v) ? v : -1;
         }
 
-        void Quad(int a, int b, int c, int d, bool flip)
+        // Добавить квад с проверкой ориентации по градиенту поля.
+        // a,b,c,d — 4 соседние клетки (в порядке обхода).
+        // grad — приблизительный вектор градиента поля в центре ребра (от отрицательного к положительному).
+        void Quad(int a, int b, int c, int d, Vector3 grad)
         {
             if (a < 0 || b < 0 || c < 0 || d < 0) return;
-            if (!flip)
+            Vector3 n = Vector3.Cross(verts[b] - verts[a], verts[c] - verts[a]);
+            if (Vector3.Dot(n, grad) < 0f)
             {
-                tris.Add(a); tris.Add(b); tris.Add(c);
-                tris.Add(a); tris.Add(c); tris.Add(d);
+                // инвертируем обход, чтобы нормаль смотрела наружу (по градиенту)
+                tris.Add(a); tris.Add(c); tris.Add(b);
+                tris.Add(a); tris.Add(d); tris.Add(c);
             }
             else
             {
-                tris.Add(a); tris.Add(c); tris.Add(b);
-                tris.Add(a); tris.Add(d); tris.Add(c);
+                tris.Add(a); tris.Add(b); tris.Add(c);
+                tris.Add(a); tris.Add(c); tris.Add(d);
             }
         }
 
@@ -108,36 +114,41 @@ public static class SurfaceNets
             float f = field[V(x, y, z)];
 
             // Ребро вдоль X: (x,y,z) → (x+1,y,z)
-            if ((f > 0) != (field[V(x + 1, y, z)] > 0))
+            float fx = field[V(x + 1, y, z)];
+            if ((f > 0) != (fx > 0))
             {
                 int a = Get(x, y - 1, z - 1);
                 int b = Get(x, y,     z - 1);
                 int c = Get(x, y,     z    );
                 int d = Get(x, y - 1, z    );
-                Quad(a, b, c, d, flip: f < 0);
+                Vector3 grad = new Vector3(fx - f, 0f, 0f);
+                Quad(a, b, c, d, grad);
             }
 
             // Ребро вдоль Y
-            if ((f > 0) != (field[V(x, y + 1, z)] > 0))
+            float fy = field[V(x, y + 1, z)];
+            if ((f > 0) != (fy > 0))
             {
                 int a = Get(x - 1, y, z - 1);
                 int b = Get(x,     y, z - 1);
                 int c = Get(x,     y, z    );
                 int d = Get(x - 1, y, z    );
-                Quad(a, b, c, d, flip: f < 0);
+                Vector3 grad = new Vector3(0f, fy - f, 0f);
+                Quad(a, b, c, d, grad);
             }
 
             // Ребро вдоль Z
-            if ((f > 0) != (field[V(x, y, z + 1)] > 0))
+            float fz = field[V(x, y, z + 1)];
+            if ((f > 0) != (fz > 0))
             {
                 int a = Get(x - 1, y - 1, z);
                 int b = Get(x,     y - 1, z);
                 int c = Get(x,     y,     z);
                 int d = Get(x - 1, y,     z);
-                Quad(a, b, c, d, flip: f < 0);
+                Vector3 grad = new Vector3(0f, 0f, fz - f);
+                Quad(a, b, c, d, grad);
             }
         }
-
         var mesh = new Mesh { name = "SmoothRock" };
         mesh.SetVertices(verts);
         mesh.SetTriangles(tris, 0);
