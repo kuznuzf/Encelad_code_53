@@ -7,10 +7,8 @@ public class PlanetGenerator : MonoBehaviour
     public PlanetConfig config;
     public Transform    playerTransform;
     public Material     chunkMaterial;
-    public Material     rockMaterial;
 
     PlanetData _data;
-    RockManager _rockManager;  
     readonly List<Chunk> _roots = new List<Chunk>();
     float _timer;
 
@@ -21,34 +19,12 @@ public class PlanetGenerator : MonoBehaviour
     public bool IsReady => _data != null;
     public PlanetData Data => _data;
 
-    public void Initialize(PlanetConfig cfg, Transform player, Material mat, Material rockM)
+    public void Initialize(PlanetConfig cfg, Transform player, Material mat)
     {
         config = cfg;
         playerTransform = player;
         chunkMaterial = mat;
-        rockMaterial = rockM;
         _data = new PlanetData(config);
-
-        _rockManager = gameObject.AddComponent<RockManager>();
-        _rockManager.Initialize(config, rockMaterial != null ? rockMaterial : mat);
-        var allRocks = RockPlacer.Place(_data, config);
-        if (config.rocksUseCache)
-        {
-            string path = Path.Combine(Application.persistentDataPath,
-                $"rocks_{config.rockSeed}_{config.rockCount}.json");
-            var cached = RockManager.LoadRocks(path, config.rockSeed);
-            if (cached != null && cached.Count > 0)
-            {
-                allRocks = cached;
-                Debug.Log($"[RockManager] loaded {cached.Count} rocks from cache");
-            }
-            else
-            {
-                RockManager.SaveRocks(path, allRocks, config.rockSeed);
-                Debug.Log($"[RockManager] saved {allRocks.Count} rocks to cache");
-            }
-        }
-        _rockManager.SetAllRocks(allRocks);
 
         var (verts, faces) = CreateIcosahedron();
         var chunks = new List<Chunk>();
@@ -212,8 +188,6 @@ public class PlanetGenerator : MonoBehaviour
         chunk.mesh.RecalculateBounds();
 
         chunk.filter.sharedMesh = chunk.mesh;
-        if (chunk.children == null || chunk.children.Length == 0)
-            _rockManager.RefreshRocks(chunk, _data);
         chunk.needsUpdate = false;
     }
 
@@ -221,12 +195,6 @@ public class PlanetGenerator : MonoBehaviour
     {
         if (chunk.meshObject != null) { Destroy(chunk.meshObject); chunk.meshObject = null; }
         if (chunk.mesh      != null) { Destroy(chunk.mesh);      chunk.mesh      = null; }
-        if (chunk.rockObjects != null)
-        {
-            foreach (var go in chunk.rockObjects)
-                if (go != null) Destroy(go);
-            chunk.rockObjects.Clear();
-        }
         chunk.needsUpdate = true;
     }
 
