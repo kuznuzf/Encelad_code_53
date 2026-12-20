@@ -75,25 +75,10 @@ public static class GameBootstrap
         mat.SetFloat("_HorizonEnabled",   config.horizonEnabled ? 1f : 0f);
         mat.SetVector("_PlanetCenter",    Vector4.zero);
 
-        var rockShader = Shader.Find("Planet/RockLit");
-        var rockMat = mat;
-        if (rockShader != null)
-        {
-            rockMat = new Material(rockShader);
-            rockMat.SetColor("_BaseColor", new Color(0.65f, 0.68f, 0.74f, 1f));
-            rockMat.SetColor("_SunColor", new Color(1f, 0.97f, 0.92f, 1f));
-            rockMat.SetFloat("_SunIntensity", config.sunIntensity);
-            rockMat.SetVector("_SunDirection", new Vector4(toSun.x, toSun.y, toSun.z, 0f));
-            rockMat.SetColor("_AmbientColor", new Color(0.05f, 0.05f, 0.05f, 1f));
-            rockMat.SetFloat("_NoiseScale", 0.03f);       // частота шума (на 1 м мира)
-            rockMat.SetFloat("_NoiseStrength", 0.35f);    // амплитуда искажения нормали
-            rockMat.SetFloat("_NoiseDetail", 4f);         // 3–5 октав
-        }
-
         // ---------- Планета ----------
         var planetGO = new GameObject("Planet");
         var gen = planetGO.AddComponent<PlanetGenerator>();
-        gen.Initialize(config, cam.transform, mat, rockMat);
+        gen.Initialize(config, cam.transform, mat);
         walker.planetGenerator = gen;  
         var hudGO = new GameObject("PlanetHud");
         var hud = hudGO.AddComponent<PlanetHud>();
