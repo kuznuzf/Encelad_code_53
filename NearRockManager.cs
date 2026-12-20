@@ -88,7 +88,6 @@ public class NearRockManager : MonoBehaviour
             _needed.Add(new Vector3Int(cx, cy, cz));
         }
 
-        // Убрать лишние
         _toRemove.Clear();
         foreach (var kv in _active)
             if (!_needed.Contains(kv.Key)) _toRemove.Add(kv.Key);
@@ -101,7 +100,6 @@ public class NearRockManager : MonoBehaviour
             _pool.Push(go);
         }
 
-        // Добавить недостающие
         foreach (var cell in _needed)
         {
             if (_active.ContainsKey(cell)) continue;
@@ -121,7 +119,6 @@ public class NearRockManager : MonoBehaviour
         Vector3 t1 = Vector3.Cross(dir, refVec).normalized;
         Vector3 t2 = Vector3.Cross(dir, t1);
 
-        // Детерминированный сдвиг внутри ячейки (в метрах по касательной)
         float ox = (Hash01(cell.x, cell.y, cell.z, _cfg.smallRockSeed + 11) - 0.5f) * cellSize;
         float oz = (Hash01(cell.x, cell.y, cell.z, _cfg.smallRockSeed + 23) - 0.5f) * cellSize;
 
@@ -129,7 +126,6 @@ public class NearRockManager : MonoBehaviour
         Vector3 dir2 = (dir + (t1 * ox + t2 * oz) / approxR).normalized;
         float surfR = _data.GetSurfaceRadiusAt(dir2, false);
 
-        // Проверка уклона
         if (_cfg.smallRockMaxSlope < 0.99f)
         {
             const float eps = 0.002f;
@@ -197,6 +193,8 @@ public class NearRockManager : MonoBehaviour
         }
     }
 
+    // ---------- Локальная генерация прототипов (без RockMesh) ----------
+
     static Mesh[] BuildPrototypeMeshes(int seed, int count)
     {
         var meshes = new Mesh[count];
@@ -204,11 +202,92 @@ public class NearRockManager : MonoBehaviour
         {
             var rng = new System.Random(seed + i * 7919);
             int sides = rng.Next(5, 8);
-            var poly = RockMesh.RandomPolygon(sides, 1f, rng);
-            float height = Mathf.Lerp(1.0f, 2.2f, (float)rng.NextDouble());
+            var poly = RandomPolygon(sides, 1f, rng);
+            float height = Mathf.Lerp(0.8f, 1.8f, (float)rng.NextDouble());
             float taper = Mathf.Lerp(0.15f, 0.45f, (float)rng.NextDouble());
-            meshes[i] = RockMesh.Build(poly, height, taper);
+            meshes[i] = BuildFacetedMesh(poly, height, taper);
         }
         return meshes;
+    }
+
+    static Vector3[] RandomPolygon(int sides, float radius, System.Random rng)
+    {
+        var poly = new Vector3[sides];
+        float baseAngle = (float)rng.NextDouble() * Mathf.PI * 2f;
+        for (int k = 0; k < sides; k++)
+        {
+            float a = baseAngle + Mathf.PI * 2f * k / sides
+                      + ((float)rng.NextDouble() - 0.5f) * 0.35f;
+            float r = radius * Mathf.Lerp(0.65f, 1f, (float)rng.NextDouble());
+            poly[k] = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+        }
+        EnsureCCW(poly);
+        return poly;
+    }
+
+    static void EnsureCCW(Vector3[] poly)
+    {
+        float area = 0f;
+        for (int i = 0; i < poly.Length; i++)
+        {
+            int j = (i + 1) % poly.Length;
+            area += poly[i].x * poly[j].z - poly[j].x * poly[i].z;
+        }
+        if (area < 0f) System.Array.Reverse(poly);
+    }
+
+    static Mesh BuildFacetedMesh(Vector3[] polygon, float height, float sideTaper)
+    {
+        int n = polygon.Length;
+        float topScale = 1f - sideTaper;
+
+        int sideTriCount = n * 2;
+        int capTriCount  = n - 2;
+        int totalVerts   = (sideTriCount + capTriCount) * 3;
+
+        var verts   = new Vector3[totalVerts];
+        var normals = new Vector3[totalVerts];
+        var tris    = new int[totalVerts];
+        int vi = 0;
+
+        for (int i = 0; i < n; i++)
+        {
+            int j = (i + 1) % n;
+            Vector3 b0 = new Vector3(polygon[i].x, 0f, polygon[i].z);
+            Vector3 b1 = new Vector3(polygon[j].x, 0f, polygon[j].z);
+            Vector3 t0 = new Vector3(polygon[i].x * topScale, height, polygon[i].z * topScale);
+            Vector3 t1 = new Vector3(polygon[j].x * topScale, height, polygon[j].z * topScale);
+
+            Vector3 nrm = Vector3.Cross(b1 - b0, t0 - b0).normalized;
+            if (nrm.sqrMagnitude < 1e-8f) nrm = Vector3.up;
+
+            // CW снаружи (Unity front)
+            verts[vi] = b0; normals[vi] = nrm; tris[vi] = vi; vi++;
+            verts[vi] = b1; normals[vi] = nrm; tris[vi] = vi; vi++;
+            verts[vi] = t1; normals[vi] = nrm; tris[vi] = vi; vi++;
+
+            verts[vi] = b0; normals[vi] = nrm; tris[vi] = vi; vi++;
+            verts[vi] = t1; normals[vi] = nrm; tris[vi] = vi; vi++;
+            verts[vi] = t0; normals[vi] = nrm; tris[vi] = vi; vi++;
+        }
+
+        Vector3 capN = Vector3.up;
+        Vector3 cap0 = new Vector3(polygon[0].x * topScale, height, polygon[0].z * topScale);
+        for (int i = 1; i < n - 1; i++)
+        {
+            Vector3 capA = new Vector3(polygon[i].x * topScale, height, polygon[i].z * topScale);
+            Vector3 capB = new Vector3(polygon[i + 1].x * topScale, height, polygon[i + 1].z * topScale);
+
+            verts[vi] = cap0; normals[vi] = capN; tris[vi] = vi; vi++;
+            verts[vi] = capB; normals[vi] = capN; tris[vi] = vi; vi++;
+            verts[vi] = capA; normals[vi] = capN; tris[vi] = vi; vi++;
+        }
+
+        var mesh = new Mesh { name = "NearRockProto" };
+        mesh.vertices  = verts;
+        mesh.normals   = normals;
+        mesh.triangles = tris;
+        mesh.RecalculateBounds();
+        return mesh;
     }
 }
