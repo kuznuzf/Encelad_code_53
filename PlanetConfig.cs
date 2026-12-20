@@ -42,16 +42,6 @@ public class PlanetConfig : ScriptableObject
     public float horizonSoftness   = 0.05f;
     public bool  horizonUseCache   = true;
 
-    [Header("Rocks")]
-    public bool rocksUseCache = true;
-    public int   rockCount      = 420;
-    public int   rockSeed       = 42;
-    public float rockMinRadius  = 450f;   // было 50 — теперь 150
-    public float rockMaxRadius  = 1600f;   // было 250 — теперь 600
-    public float rockMinHeight  = 80f;    // было 30 — теперь 80
-    public float rockMaxHeight  = 140f;   // было 150 — теперь 400
-    public float rockMaxSlope   = 0.1f;
-    
     [Header("Sun Disc")]
     public bool  sunDiscEnabled       = true;
     public float sunAngularRadiusDeg  = 0.2f;  // видимый радиус ореола (реальный диск ~0.05°, но для наглядности больше)
